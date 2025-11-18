@@ -1,0 +1,301 @@
+# Methylation
+
+
+## Valores metilacion te
+
+```{r}
+# Suponiendo que genic_met ya está cargada como tibble o data.frame
+genic_met <- genic_met %>%
+  mutate(Position = paste0(seqnames, ":", format(start, trim = TRUE)))
+
+archivos_tsv <- list.files(path = ".", pattern = "\\.te.tsv$", full.names = TRUE)
+
+for (archivo in archivos_tsv) {
+  
+  tabla <- read_tsv(archivo, show_col_types = FALSE) %>%
+    mutate(Position = paste0(seg_chrom, ":", seg_start))
+  
+  genic_met_merged <- left_join(genic_met, tabla, by = "Position")
+}
+
+```
+
+```{r results="asis"}
+# Mostrar solo las columnas deseadas
+cat(paste0("<details><summary>Click to show table with ", nrow(genic_met_merged)," rows.</summary>\n\n"))
+
+genic_met_merged[
+  , .(
+    Position,
+    Length = SVLEN,
+    Type = paste0(repeat.class, " (", repeat.subclass, ")"),
+    Gene = annot.symbol,
+    Annotation = fifelse(annot.subclass == "cds", "Coding seq.",
+                         fifelse(annot.subclass == "introns", "Intron", "Promoter")),
+    Occurrences = SUPP_trusty
+  )
+][stringi::stri_order(Position, numeric = TRUE)] %>%
+  flextable::flextable() %>%
+  flextable::autofit() %>%
+  flextable::theme_booktabs() %>%
+  flextable::align_nottext_col(align = "center") %>%
+  flextable::flextable_to_rmd()
+
+cat("</details>\n\n")
+
+```
+
+## Plots metilacion te
+
+```{r}
+# # Filtrar por buena cobertura
+# df_filtrado_m <- df %>%
+#   filter(
+#     df$output_ph1_m_readcount >= 10,
+#     df$output_ph2_m_readcount >= 10
+#   )
+# 
+# recuentos_filtrados <- df_filtrado_m %>%
+#   count(seg_name, name = "n_elementos") %>%
+#   arrange(desc(n_elementos))
+# 
+# # Pasar a formato largo para ggplot
+# df_largo <- df_filtrado_m %>%
+#   select(seg_name, output_ph1_m_methfrac, output_ph2_m_methfrac) %>%
+#   pivot_longer(
+#     cols = starts_with("output_ph"),
+#     names_to = "fase",
+#     values_to = "methfrac"
+#   )
+# 
+# 
+# # Unir recuentos al dataset largo antes de graficar
+# df_largo <- df_largo %>%
+#   left_join(recuentos_filtrados, by = "seg_name") %>%
+#   mutate(seg_name_n = paste0(seg_name, " (", n_elementos, ")"))
+# 
+# 
+# # Opcional: limpiar nombre de fase
+# df_largo$fase <- gsub("_methfrac", "", df_largo$fase)
+# 
+# # Crear boxplot
+# methylationPlotM <- ggplot(df_largo, aes(x = seg_name_n, y = methfrac, fill = fase)) +
+#   geom_boxplot(outlier.size = 0.8, alpha = 0.8) +
+#   theme_minimal(base_size = 14) +
+#   labs(
+#     title = "Metilación por subfamilia TE - M",
+#     x = "Subfamilia TE",
+#     y = "Metilación",
+#     fill = "Fase"
+#   ) +
+#   ylim(0, 1) +
+#   theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+```{r}
+# # Filtrar por buena cobertura
+# df_filtrado_h <- df %>%
+#   filter(
+#     df$output_ph1_h_readcount >= 10,
+#     df$output_ph2_h_readcount >= 10
+#   )
+# 
+# recuentos_filtrados <- df_filtrado_h %>%
+#   count(seg_name, name = "n_elementos") %>%
+#   arrange(desc(n_elementos))
+# 
+# # Pasar a formato largo para ggplot
+# df_largo <- df_filtrado_h %>%
+#   select(seg_name, output_ph1_h_methfrac, output_ph2_h_methfrac) %>%
+#   pivot_longer(
+#     cols = starts_with("output_ph"),
+#     names_to = "fase",
+#     values_to = "methfrac"
+#   )
+# 
+# 
+# # Unir recuentos al dataset largo antes de graficar
+# df_largo <- df_largo %>%
+#   left_join(recuentos_filtrados, by = "seg_name") %>%
+#   mutate(seg_name_n = paste0(seg_name, " (", n_elementos, ")"))
+# 
+# 
+# # Opcional: limpiar nombre de fase
+# df_largo$fase <- gsub("_methfrac", "", df_largo$fase)
+# 
+# # Crear boxplot
+# methylationPlotH <- ggplot(df_largo, aes(x = seg_name_n, y = methfrac, fill = fase)) +
+#   geom_boxplot(outlier.size = 0.8, alpha = 0.8) +
+#   theme_minimal(base_size = 14) +
+#   labs(
+#     title = "Metilación por subfamilia TE - H",
+#     x = "Subfamilia TE",
+#     y = "Metilación",
+#     fill = "Fase"
+#   ) +
+#   ylim(0, 0.25) +
+#   theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+```{r methylation-plot-te, echo=FALSE, fig.align="center", out.width="80%"}
+# methylationPlotM
+# methylationPlotH
+```
+
+```{r}
+# #################################################################################
+# df <- fread(params$ranged_tsv)
+# 
+# recuentos <- df %>%
+#   count(seg_name, name = "n_elementos") %>%
+#   arrange(desc(n_elementos))
+```
+
+## Valores metilacion te +-1000
+
+```{r}
+# tabla_metilacion <- df %>%
+#   transmute(
+#     Position = paste0(seg_chrom, ":", number(seg_start + 1000)),
+#     PH1_M = round(output_ph1_m_methfrac,3) ,
+#     PH1_H = round(output_ph1_h_methfrac,3) ,
+#     PH2_M = round(output_ph2_m_methfrac,3) ,
+#     PH2_H = round(output_ph2_h_methfrac,3)
+#   )
+# 
+# # Modificar columna Position en la copia genic_met
+# genic_met[, Position := paste0(seqnames, ":", format(start, trim = TRUE))]
+# 
+# # Merge primero
+# genic_met_merged <- merge(
+#   genic_met,
+#   tabla_metilacion,
+#   by = "Position",
+#   all.x = TRUE,
+#   sort = FALSE
+# )
+```
+
+```{r results="asis"}
+# # Mostrar solo las columnas deseadas
+# cat(paste0("<details><summary>Click to show table with ", nrow(genic_met_merged)," rows.</summary>\n\n"))
+# 
+# genic_met_merged[
+#   , .(
+#     Position,
+#     Length = SVLEN,
+#     Type = paste0(repeat.class, " (", repeat.subclass, ")"),
+#     Gene = annot.symbol,
+#     Annotation = fifelse(annot.subclass == "cds", "Coding seq.",
+#                          fifelse(annot.subclass == "introns", "Intron", "Promoter")),
+#     Occurrences = SUPP_trusty,
+#     PH1_M, PH1_H, PH2_M, PH2_H
+#   )
+# ][stringi::stri_order(Position, numeric = TRUE)] %>%
+#   flextable::flextable() %>%
+#   flextable::autofit() %>%
+#   flextable::theme_booktabs() %>%
+#   flextable::align_nottext_col(align = "center") %>%
+#   flextable::flextable_to_rmd()
+# 
+# cat("</details>\n\n")
+
+```
+
+
+## Plots metilacion rango +-1000
+
+```{r}
+# # Filtrar por buena cobertura
+# df_filtrado_m <- df %>%
+#   filter(
+#     df$output_ph1_m_readcount >= 10,
+#     df$output_ph2_m_readcount >= 10
+#   )
+# 
+# recuentos_filtrados <- df_filtrado_m %>%
+#   count(seg_name, name = "n_elementos") %>%
+#   arrange(desc(n_elementos))
+# 
+# # Pasar a formato largo para ggplot
+# df_largo <- df_filtrado_m %>%
+#   select(seg_name, output_ph1_m_methfrac, output_ph2_m_methfrac) %>%
+#   pivot_longer(
+#     cols = starts_with("output_ph"),
+#     names_to = "fase",
+#     values_to = "methfrac"
+#   )
+# 
+# 
+# # Unir recuentos al dataset largo antes de graficar
+# df_largo <- df_largo %>%
+#   left_join(recuentos_filtrados, by = "seg_name") %>%
+#   mutate(seg_name_n = paste0(seg_name, " (", n_elementos, ")"))
+# 
+# 
+# # Opcional: limpiar nombre de fase
+# df_largo$fase <- gsub("_methfrac", "", df_largo$fase)
+# 
+# # Crear boxplot
+# methylationPlotM <- ggplot(df_largo, aes(x = seg_name_n, y = methfrac, fill = fase)) +
+#   geom_boxplot(outlier.size = 0.8, alpha = 0.8) +
+#   theme_minimal(base_size = 14) +
+#   labs(
+#     title = "Metilación por subfamilia TE - M +-1000",
+#     x = "Subfamilia TE",
+#     y = "Metilación",
+#     fill = "Fase"
+#   ) +
+#   ylim(0, 1) +
+#   theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+```{r}
+# # Filtrar por buena cobertura
+# df_filtrado_h <- df %>%
+#   filter(
+#     df$output_ph1_h_readcount >= 10,
+#     df$output_ph2_h_readcount >= 10
+#   )
+# 
+# recuentos_filtrados <- df_filtrado_h %>%
+#   count(seg_name, name = "n_elementos") %>%
+#   arrange(desc(n_elementos))
+# 
+# # Pasar a formato largo para ggplot
+# df_largo <- df_filtrado_h %>%
+#   select(seg_name, output_ph1_h_methfrac, output_ph2_h_methfrac) %>%
+#   pivot_longer(
+#     cols = starts_with("output_ph"),
+#     names_to = "fase",
+#     values_to = "methfrac"
+#   )
+# 
+# 
+# # Unir recuentos al dataset largo antes de graficar
+# df_largo <- df_largo %>%
+#   left_join(recuentos_filtrados, by = "seg_name") %>%
+#   mutate(seg_name_n = paste0(seg_name, " (", n_elementos, ")"))
+# 
+# 
+# # Opcional: limpiar nombre de fase
+# df_largo$fase <- gsub("_methfrac", "", df_largo$fase)
+# 
+# # Crear boxplot
+# methylationPlotH <- ggplot(df_largo, aes(x = seg_name_n, y = methfrac, fill = fase)) +
+#   geom_boxplot(outlier.size = 0.8, alpha = 0.8) +
+#   theme_minimal(base_size = 14) +
+#   labs(
+#     title = "Metilación por subfamilia TE - H +-1000",
+#     x = "Subfamilia TE",
+#     y = "Metilación",
+#     fill = "Fase"
+#   ) +
+#   ylim(0, 0.25) +
+#   theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+```{r methylation-plot-ranged, echo=FALSE, fig.align="center", out.width="80%"}
+# methylationPlotM
+# methylationPlotH
+```

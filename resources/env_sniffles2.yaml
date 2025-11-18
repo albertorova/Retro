@@ -1,0 +1,6 @@
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - sniffles=2.6.2
+#ERROR REPORTADO  - sniffles=2.3
